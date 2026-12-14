@@ -22,6 +22,20 @@ from PIL import Image
 
 OUT = pathlib.Path(__file__).resolve().parent
 
+
+def git_version():
+    """Short hash of the commit this script is checked out at, for the title slide.
+    A trailing "+" means the script has been edited since that commit."""
+    try:
+        g = ["git", "-C", str(OUT)]
+        h = subprocess.run(g + ["rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        dirty = subprocess.run(g + ["diff", "--quiet", "HEAD", "--", "make_timeline.py"]).returncode != 0
+        return h + ("+" if dirty else "")
+    except Exception:
+        return "unversioned"
+
+VERSION = git_version()
+
 matplotlib.rcParams.update({'axes.labelsize': 10.0,
  'axes.linewidth': 0.6,
  'axes.spines.right': False,
@@ -504,7 +518,7 @@ def draw_bib(page):
     bib_text(ax, ent[:7], 30, 72, 74, 8, 10, 6); bib_text(ax, ent[7:], 335, 72, 74, 8, 10, 6)
     return fig
 
-def draw_title():
+def draw_title(credit=False):
     fig = plt.figure(figsize=(FIGW, FIGH))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, FW); ax.set_ylim(FH, 0); ax.set_aspect('equal'); ax.axis('off')
     ax.text(FW/2, 150, "Timeline of the development", ha='center', fontsize=34, fontweight='bold', color=INK)
@@ -515,13 +529,12 @@ def draw_title():
     ax.text(FW/2-118, 299.5, "new or changed in the frame", fontsize=11, color=RED, va='baseline')
     ax.plot([FW/2+38, FW/2+56], [296, 296], **dict(GHOST, lw=1.8))
     ax.text(FW/2+64, 299.5, "removed or weakened", fontsize=11, color=RED, va='baseline')
+    ax.text(FW/2, 366, ("Built by Claude Fable 5.2 on 14 Dec 2026  \u00b7  " if credit else "") + "version " + VERSION,
+            ha='center', va='baseline', fontsize=8, color='#6B6B6B')
     return fig
 
-_dt = draw_title
 def draw_title_pdf():
-    fig = _dt(); ax = fig.axes[0]
-    ax.text(FW/2, 366, "Built by Claude Fable 5.2 on 14 Dec 2026", ha='center', va='baseline', fontsize=8, color='#6B6B6B')
-    return fig
+    return draw_title(credit=True)
 
 def build(path="figures/ob_development_tapestry.png", dpi=170):
     n = len(events); HH = 520; total_w = X_START + n*PITCH + 190 + 850
